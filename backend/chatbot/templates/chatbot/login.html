@@ -1,0 +1,157 @@
+{% load static %}
+<!doctype html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>
+    Login | QueryDesk
+  </title>
+
+  <!-- FONT -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+  <!-- CSS -->
+  <link rel="stylesheet"
+        href="{% static 'chatbot/css/styles.css' %}">
+
+</head>
+
+<body class="login-body">
+
+  <!-- 🌌 GLOW -->
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <!-- 🔙 BACK -->
+  <a href="/"
+     class="login-back">
+
+     ← Back to Home
+
+  </a>
+
+  <!-- 🚀 LOGIN CONTAINER -->
+  <div class="login-wrapper">
+
+    <!-- LEFT SIDE -->
+    <div class="login-left">
+
+      <div class="login-badge">
+        AI-Powered Database Assistant
+      </div>
+
+      <h1 class="login-title">
+
+        Welcome back to
+        <span>QueryDesk.</span>
+
+      </h1>
+
+      <p class="login-description">
+
+        Interact with databases using natural language,
+        generate insights instantly,
+        and streamline your workflow with AI.
+
+      </p>
+
+      <div class="login-features">
+
+        <div class="login-feature">
+          ⚡ Natural language SQL generation
+        </div>
+
+        <div class="login-feature">
+          📊 Smart analytics & insights
+        </div>
+
+        <div class="login-feature">
+          🔒 Secure database access
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="login-card">
+
+      <div class="login-card-top">
+
+        <div class="login-logo">
+          QD
+        </div>
+
+        <h2>
+          Sign In
+        </h2>
+
+        <p>
+          Continue to your workspace
+        </p>
+
+      </div>
+
+      {% if error %}
+      <div class="login-error">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="POST"
+            class="login-form">
+
+        {% csrf_token %}
+
+        <!-- USERNAME -->
+        <div class="input-group-custom">
+
+          <label>
+            Username
+          </label>
+
+          <input type="text"
+                 name="username"
+                 placeholder="Enter your username"
+                 required>
+
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="input-group-custom">
+
+          <label>
+            Password
+          </label>
+
+          <input type="password"
+                 name="password"
+                 placeholder="Enter your password"
+                 required>
+
+        </div>
+
+        <!-- BUTTON -->
+        <button type="submit"
+                class="login-btn">
+
+          Login
+
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

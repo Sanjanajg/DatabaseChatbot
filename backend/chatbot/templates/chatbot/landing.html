@@ -1,0 +1,231 @@
+{% load static %}
+<!doctype html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>
+    QueryDesk
+  </title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+  <!-- CSS -->
+  <link rel="stylesheet"
+        href="{% static 'chatbot/css/styles.css' %}">
+
+</head>
+
+<body class="landing-body">
+
+  <!-- 🌌 GLOW -->
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <!-- 🔝 NAVBAR -->
+  <nav class="landing-navbar">
+
+    <div class="landing-logo">
+      QueryDesk
+    </div>
+
+    <div class="landing-nav-right">
+
+      <a href="/login/"
+         class="nav-login">
+         Login
+      </a>
+
+      <a href="/login/"
+         class="nav-cta">
+         Get Started
+      </a>
+
+    </div>
+
+  </nav>
+
+  <!-- 🚀 HERO -->
+  <section class="hero-section">
+
+    <!-- LEFT -->
+    <div>
+
+      <div class="hero-badge">
+        AI-Powered Database Assistant
+      </div>
+
+      <h1 class="hero-title">
+
+        Query
+        <span>Smarter.</span>
+
+        <br>
+
+        Analyze
+        <span>Faster.</span>
+
+      </h1>
+
+      <p class="hero-description">
+
+        Query databases using natural language,
+        visualize insights instantly,
+        and interact with your data like never before.
+
+      </p>
+
+      <div class="hero-actions">
+
+        <a href="/login/"
+           class="hero-primary-btn">
+
+           Start Exploring
+
+        </a>
+
+        <a href="#features"
+           class="hero-secondary-btn">
+
+           Learn More
+
+        </a>
+
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+
+      <div class="hero-card">
+
+        <div class="hero-card-top">
+
+          <div class="hero-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+
+          <div class="hero-card-label">
+            QueryDesk AI
+          </div>
+
+        </div>
+
+        <div class="hero-chat">
+
+          <div class="mini-user">
+            Show me top 5 customers by revenue
+          </div>
+
+          <div class="mini-bot">
+            SELECT customer_name,
+            SUM(amount) AS revenue
+            FROM orders
+            GROUP BY customer_name
+            ORDER BY revenue DESC
+            LIMIT 5;
+          </div>
+
+          <div class="mini-user">
+            Visualize monthly sales trends
+          </div>
+
+          <div class="mini-bot">
+            Generating interactive analytics...
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ✨ FEATURES -->
+  <section id="features"
+           class="features-section">
+
+    <div class="section-header">
+
+      <div class="section-tag">
+        FEATURES
+      </div>
+
+      <h2>
+        Everything you need to
+        explore your databases intelligently.
+      </h2>
+
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          ⚡
+        </div>
+
+        <h3>
+          Natural Language Queries
+        </h3>
+
+        <p>
+          Ask questions in plain English and get
+          accurate SQL-powered responses instantly.
+        </p>
+
+      </div>
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          📊
+        </div>
+
+        <h3>
+          Smart Analytics
+        </h3>
+
+        <p>
+          Transform raw data into visual insights
+          with intelligent summaries.
+        </p>
+
+      </div>
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          🔒
+        </div>
+
+        <h3>
+          Secure Access
+        </h3>
+
+        <p>
+          Role-based authentication and protected
+          database interactions.
+        </p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</body>
+</html>

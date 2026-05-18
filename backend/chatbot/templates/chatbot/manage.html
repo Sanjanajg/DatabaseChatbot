@@ -1,0 +1,49 @@
+{% extends "chatbot/base.html" %}
+{% block title %}Manage{% endblock %}
+
+{% block content %}
+
+<div class="manage-page">
+
+  <!-- HEADER -->
+  <div class="manage-header">
+    <h2>Admin Panel</h2>
+    <p>Control users, bots, and system access from one place</p>
+  </div>
+
+  <!-- GRID -->
+  <div class="manage-grid">
+
+    <!-- USER MANAGEMENT -->
+    <a href="/manage/users/" class="manage-card">
+
+      <div class="manage-icon">👤</div>
+
+      <div class="manage-content">
+        <h3>User Management</h3>
+        <p>Manage users, roles, permissions, and access control</p>
+      </div>
+
+      <div class="manage-arrow">→</div>
+
+    </a>
+
+    <!-- BOT MANAGEMENT -->
+    <a href="/manage/bots/" class="manage-card">
+
+      <div class="manage-icon">🤖</div>
+
+      <div class="manage-content">
+        <h3>Bot Management</h3>
+        <p>Manage bots, databases, and system integrations</p>
+      </div>
+
+      <div class="manage-arrow">→</div>
+
+    </a>
+
+  </div>
+
+</div>
+
+{% endblock %}

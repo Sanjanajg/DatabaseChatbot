@@ -1,0 +1,76 @@
+{% extends "chatbot/base.html" %}
+{% block title %}My Bots{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <h2 class="page-title">My Bots</h2>
+  <p class="page-subtitle">Your AI assistants, ready to deploy ⚡</p>
+</div>
+
+{% if bots %}
+
+<div class="bot-grid" id="bot-list">
+
+  {% for bot in bots %}
+  <div class="bot-item">
+    
+    <div class="bot-card"
+         style="--i: {{ forloop.counter0 }}"
+         onclick="window.location.href='/bot/{{ bot.id }}/'">
+
+      <div class="bot-card-glow"></div>
+
+      <div class="bot-card-body">
+        <div class="bot-name">{{ bot.name }}</div>
+        <div class="bot-db">{{ bot.database_name }}</div>
+      </div>
+
+      <div class="bot-card-footer">
+        <span class="bot-tag">Active</span>
+        <span class="bot-arrow">→</span>
+      </div>
+
+    </div>
+
+  </div>
+  {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty-state">
+  <h5>No bots assigned yet</h5>
+</div>
+
+{% endif %}
+
+<script>
+window.addEventListener("load", () => {
+
+  const cards = document.querySelectorAll(".bot-card");
+
+  cards.forEach((card) => {
+
+    // entrance animation trigger
+    requestAnimationFrame(() => {
+      card.classList.add("show");
+    });
+
+    // glow follow cursor
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      card.style.setProperty("--x", `${x}px`);
+      card.style.setProperty("--y", `${y}px`);
+    });
+
+  });
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "chatbot/base.html" %}
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+
+<div class="um-page">
+
+  <!-- HEADER -->
+  <div class="um-header">
+    <div>
+      <h2 class="um-title">User Management</h2>
+      <p class="um-subtitle">Control access, roles, and bot permissions</p>
+    </div>
+
+    <button class="um-add-btn" data-bs-toggle="modal" data-bs-target="#addUserModal">
+      + Add User
+    </button>
+  </div>
+
+  <!-- TABLE WRAPPER -->
+  <div class="um-table-wrap">
+
+    <table class="um-table">
+
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Bot Access</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+      {% for user in users %}
+      <tr>
+
+        <!-- USER -->
+        <td class="um-user">
+          <div class="um-avatar">
+            {{ user.username|first|upper }}
+          </div>
+          <span>{{ user.username }}</span>
+        </td>
+
+        <!-- ROLE -->
+        <td>
+
+          {% if user.id == request.user.id %}
+            <div class="um-role disabled">Admin (You)</div>
+          {% else %}
+            <select class="um-select"
+                    onchange="changeRole({{ user.id }}, this.value)">
+              <option value="user" {% if not user.is_superuser %}selected{% endif %}>User</option>
+              <option value="admin" {% if user.is_superuser %}selected{% endif %}>Admin</option>
+            </select>
+          {% endif %}
+
+        </td>
+
+        <!-- BOT ACCESS -->
+        <td>
+          <div class="um-dropdown">
+
+            <button class="um-drop-btn" data-bs-toggle="dropdown">
+              Select Bots ▾
+            </button>
+
+            <div class="dropdown-menu um-drop-menu p-3">
+
+              {% for bot in bots %}
+              <label class="um-check">
+                <input type="checkbox"
+                       onchange="toggleAccess({{ user.id }}, {{ bot.id }})"
+                       {% if user.id in bot.access_users %}checked{% endif %}
+                       {% if user.id == request.user.id %}disabled{% endif %}>
+                <span>{{ bot.name }}</span>
+              </label>
+              {% endfor %}
+
+            </div>
+          </div>
+        </td>
+
+        <!-- ACTIONS -->
+        <td>
+          {% if user.id == request.user.id %}
+            <button class="um-delete disabled">Delete</button>
+          {% else %}
+            <button class="um-delete"
+                    onclick="deleteUser({{ user.id }})">
+              Delete
+            </button>
+          {% endif %}
+        </td>
+
+      </tr>
+      {% endfor %}
+
+      </tbody>
+    </table>
+
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="um-toast"></div>
+
+<!-- ADD USER MODAL -->
+<div class="modal fade" id="addUserModal">
+
+  <div class="modal-dialog">
+    <div class="modal-content custom-modal">
+
+      <div class="modal-header border-0">
+        <h5>Create User</h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <input id="new-username" class="form-control mb-2" placeholder="Username">
+        <input id="new-password" type="password" class="form-control" placeholder="Password">
+
+      </div>
+
+      <div class="modal-footer border-0">
+        <button class="um-add-btn w-100" onclick="createUser()">Create</button>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+function getCookie(name){
+  let v=null;
+  document.cookie.split(";").forEach(c=>{
+    if(c.trim().startsWith(name+"=")){
+      v=decodeURIComponent(c.split("=")[1]);
+    }
+  });
+  return v;
+}
+
+/* TOAST */
+function showToast(msg, type="success"){
+  const t = document.getElementById("toast");
+  t.innerText = msg;
+  t.className = `um-toast show ${type}`;
+
+  setTimeout(()=> {
+    t.className = "um-toast";
+  }, 2000);
+}
+
+/* ROLE CHANGE */
+function changeRole(id, role){
+  fetch(`/api/user/${id}/toggle-role/`, {
+    method:"POST",
+    headers:{ "X-CSRFToken": getCookie("csrftoken") },
+    body: new URLSearchParams({ role })
+  })
+  .then(() => {
+    showToast("Role updated ⚡");
+  })
+  .catch(() => showToast("Update failed", "error"));
+}
+
+/* DELETE */
+function deleteUser(id){
+  if(!confirm("Delete this user?")) return;
+
+  fetch(`/api/user/${id}/delete/`, {
+    method:"POST",
+    headers:{ "X-CSRFToken": getCookie("csrftoken") }
+  }).then(() => {
+    showToast("User deleted 🗑️");
+    setTimeout(()=>location.reload(), 800);
+  });
+}
+
+/* ACCESS */
+function toggleAccess(userId, botId){
+  fetch(`/api/bot/${botId}/toggle-access/${userId}/`, {
+    method:"POST",
+    headers:{ "X-CSRFToken": getCookie("csrftoken") }
+  }).then(() => {
+    showToast("Access updated 🔐");
+  });
+}
+
+/* CREATE USER */
+function createUser(){
+  const form = new FormData();
+  form.append("username", document.getElementById("new-username").value);
+  form.append("password", document.getElementById("new-password").value);
+
+  fetch("/api/user/create/", {
+    method:"POST",
+    body: form,
+    headers:{ "X-CSRFToken": getCookie("csrftoken") }
+  }).then(() => {
+    showToast("User created 🚀");
+    setTimeout(()=>location.reload(), 800);
+  });
+}
+</script>
+
+{% endblock %}

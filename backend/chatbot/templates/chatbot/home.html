@@ -1,0 +1,662 @@
+{% extends "chatbot/base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="dashboard-page">
+
+  <!-- HEADER -->
+  <div class="dashboard-header">
+
+    <div>
+
+      <div class="dashboard-tag">
+        AI DATABASE WORKSPACE
+      </div>
+
+      <h1 class="dashboard-title">
+        Your Database Bots
+      </h1>
+
+      <p class="dashboard-subtitle">
+        Manage AI-powered assistants,
+        analyze usage,
+        and explore connected databases.
+      </p>
+
+    </div>
+
+    <button
+      class="create-bot-btn"
+      data-bs-toggle="modal"
+      data-bs-target="#createBotModal"
+    >
+      + Create Bot
+    </button>
+
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-bar-wrapper">
+
+    <input
+      type="text"
+      id="search"
+      class="dashboard-search"
+      placeholder="Search bots..."
+    />
+
+  </div>
+
+    <!-- ANALYTICS TOGGLE -->
+  <div class="analytics-toggle-wrapper">
+
+    <button
+      class="analytics-toggle-btn"
+      onclick="toggleAnalytics()"
+    >
+
+      <span id="analyticsText">
+        Show Analytics
+      </span>
+
+      <span id="analyticsArrow">
+        ↓
+      </span>
+
+    </button>
+
+  </div>
+
+  <!-- ANALYTICS -->
+  <div
+    class="analytics-dropdown"
+    id="analyticsDropdown"
+  >
+
+    <div class="analytics-grid">
+
+      <div class="analytics-card">
+
+        <div class="analytics-top">
+          <h3>Users Per Bot</h3>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="usersPerBotChart"></canvas>
+        </div>
+
+      </div>
+
+      <div class="analytics-card small-card">
+
+        <div class="analytics-top">
+          <h3>Bot Distribution</h3>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="topBotsChart"></canvas>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- SKELETONS -->
+  <div id="skeletons" class="bot-grid">
+
+    <div class="skeleton-card"></div>
+    <div class="skeleton-card"></div>
+    <div class="skeleton-card"></div>
+
+  </div>
+
+  <!-- BOT GRID -->
+  <div class="bot-grid" id="bot-list">
+
+    {% for bot in bots %}
+
+    <div class="bot-item">
+
+      <div
+        class="bot-card"
+        onclick="goToBot({{ bot.id }})"
+      >
+
+        <!-- BODY -->
+        <div class="bot-card-body">
+
+          <h3>
+            {{ bot.name }}
+          </h3>
+
+          <p>
+            {{ bot.database_name }}
+          </p>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="bot-card-footer">
+
+          <span>
+            Assigned to : {{ bot.user_count }}
+          </span>
+
+          <span class="open-bot">
+            Open →
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    {% endfor %}
+
+  </div>
+
+</div>
+
+<!-- CREATE BOT MODAL -->
+<div class="modal fade" id="createBotModal" tabindex="-1">
+
+  <div class="modal-dialog">
+
+    <div class="modal-content custom-modal">
+
+      <div class="modal-header border-0">
+
+        <h5 class="modal-title">
+          Create New Bot
+        </h5>
+
+        <button
+          type="button"
+          class="btn-close btn-close-white"
+          data-bs-dismiss="modal">
+        </button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <div id="error-msg" class="mb-3"></div>
+
+        <input
+          id="bot-name"
+          class="form-control modal-input mb-3"
+          placeholder="Bot Name"
+          oninput="resetConnectionState()"
+        />
+
+        <input
+          id="bot-server"
+          class="form-control modal-input mb-3"
+          placeholder="Server"
+          oninput="resetConnectionState()"
+        />
+
+        <input
+          id="bot-db"
+          class="form-control modal-input mb-3"
+          placeholder="Database Name"
+          oninput="resetConnectionState()"
+        />
+
+        <input
+          id="bot-user"
+          class="form-control modal-input mb-3"
+          placeholder="Username"
+          oninput="resetConnectionState()"
+        />
+
+        <input
+          id="bot-pass"
+          type="password"
+          class="form-control modal-input"
+          placeholder="Password"
+          oninput="resetConnectionState()"
+        />
+
+      </div>
+
+      <div class="modal-footer border-0">
+
+        <button
+          id="test-btn"
+          class="btn btn-warning"
+          onclick="testConnection()"
+        >
+          Test Connection
+        </button>
+
+        <button
+          id="create-btn"
+          class="btn btn-primary"
+          onclick="createBot()"
+          disabled
+        >
+          Create
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+let isConnectionValid = false;
+let CURRENT_BOT_ID = null;
+
+/* SEARCH */
+
+function searchBots() {
+
+  const input =
+    document.getElementById("search")
+    .value
+    .trim()
+    .toLowerCase();
+
+  const bots =
+    document.getElementsByClassName("bot-item");
+
+  for (let bot of bots) {
+
+    const text =
+      bot.innerText.toLowerCase();
+
+    if (input === "") {
+      bot.style.display = "";
+    }
+
+    else if (text.includes(input)) {
+      bot.style.display = "";
+    }
+
+    else {
+      bot.style.display = "none";
+    }
+
+  }
+
+}
+
+document
+  .getElementById("search")
+  .addEventListener("input", searchBots);
+
+/* NAVIGATION */
+
+function goToBot(botId) {
+  window.location.href = `/bot/${botId}/`;
+}
+
+/* COOKIE */
+
+function getCookie(name) {
+
+  let cookieValue = null;
+
+  if (document.cookie) {
+
+    document.cookie.split(";").forEach((c) => {
+
+      if (c.trim().startsWith(name + "=")) {
+
+        cookieValue = decodeURIComponent(
+          c.split("=")[1]
+        );
+
+      }
+
+    });
+
+  }
+
+  return cookieValue;
+
+}
+
+/* RESET STATE */
+
+function resetConnectionState() {
+
+  isConnectionValid = false;
+
+  document.getElementById("create-btn").disabled = true;
+
+  document.getElementById("error-msg").innerText = "";
+
+}
+
+/* TEST CONNECTION */
+
+async function testConnection() {
+
+  const server =
+    document.getElementById("bot-server").value.trim();
+
+  const database =
+    document.getElementById("bot-db").value.trim();
+
+  const username =
+    document.getElementById("bot-user").value.trim();
+
+  const password =
+    document.getElementById("bot-pass").value.trim();
+
+  const errorBox =
+    document.getElementById("error-msg");
+
+  const btn =
+    document.getElementById("test-btn");
+
+  errorBox.innerText = "Testing connection...";
+
+  btn.innerText = "Testing...";
+  btn.disabled = true;
+
+  const form = new FormData();
+
+  form.append("server", server);
+  form.append("database", database);
+  form.append("username", username);
+  form.append("password", password);
+
+  try {
+
+    const res = await fetch("/api/test-connection/", {
+
+      method: "POST",
+
+      body: form,
+
+      headers: {
+        "X-CSRFToken": getCookie("csrftoken"),
+      },
+
+    });
+
+    const data = await res.json();
+
+    if (data.status === "success") {
+
+      errorBox.innerText =
+        "✅ Connection successful!";
+
+      errorBox.className =
+        "text-success mb-2";
+
+      isConnectionValid = true;
+
+      document.getElementById("create-btn")
+      .disabled = false;
+
+    }
+
+    else {
+
+      errorBox.innerText =
+        data.message || "Connection failed";
+
+      errorBox.className =
+        "text-danger mb-2";
+
+    }
+
+  }
+
+  catch {
+
+    errorBox.innerText = "Server error";
+
+    errorBox.className = "text-danger mb-2";
+
+  }
+
+  btn.innerText = "Test Connection";
+
+  btn.disabled = false;
+
+}
+
+document.querySelectorAll(".bot-card").forEach((card) => {
+  card.addEventListener("mousemove", (e) => {
+    const rect = card.getBoundingClientRect();
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    card.style.setProperty("--x", `${x}px`);
+    card.style.setProperty("--y", `${y}px`);
+  });
+});
+
+/* CREATE BOT */
+
+async function createBot() {
+
+  if (!isConnectionValid) return;
+
+  const form = new FormData();
+
+  form.append(
+    "name",
+    document.getElementById("bot-name").value
+  );
+
+  form.append(
+    "server",
+    document.getElementById("bot-server").value
+  );
+
+  form.append(
+    "database",
+    document.getElementById("bot-db").value
+  );
+
+  form.append(
+    "username",
+    document.getElementById("bot-user").value
+  );
+
+  form.append(
+    "password",
+    document.getElementById("bot-pass").value
+  );
+
+  const res = await fetch("/api/create-bot/", {
+
+    method: "POST",
+
+    body: form,
+
+    headers: {
+      "X-CSRFToken": getCookie("csrftoken"),
+    },
+
+  });
+
+  const data = await res.json();
+
+  if (data.status === "success") {
+
+    window.location.href =
+      `/bot/${data.bot_id}/`;
+
+  }
+
+}
+
+/* LOAD */
+
+window.addEventListener("load", () => {
+  document.querySelectorAll(".bot-card").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      card.style.setProperty("--x", `${x}px`);
+      card.style.setProperty("--y", `${y}px`);
+    });
+  });
+});
+
+/* CHARTS */
+
+const botNames = [
+
+  {% for bot in bots %}
+    "{{ bot.name }}",
+  {% endfor %}
+
+];
+
+const userCounts = [
+
+  {% for bot in bots %}
+    {{ bot.user_count|default:0 }},
+  {% endfor %}
+
+];
+
+/* ANALYTICS TOGGLE */
+
+function toggleAnalytics() {
+
+  const dropdown =
+    document.getElementById("analyticsDropdown");
+
+  const text =
+    document.getElementById("analyticsText");
+
+  const arrow =
+    document.getElementById("analyticsArrow");
+
+  dropdown.classList.toggle("show-analytics");
+
+  if (dropdown.classList.contains("show-analytics")) {
+
+    text.innerText = "Hide Analytics";
+
+    arrow.innerText = "↑";
+
+  }
+
+  else {
+
+    text.innerText = "Show Analytics";
+
+    arrow.innerText = "↓";
+
+  }
+
+}
+
+/* BAR */
+
+new Chart(document.getElementById('usersPerBotChart'), {
+
+  type: 'bar',
+
+  data: {
+
+    labels: botNames,
+
+    datasets: [{
+
+      data: userCounts,
+
+      borderRadius: 10,
+
+    }]
+
+  },
+
+  options: {
+
+    maintainAspectRatio: false,
+
+    plugins: {
+      legend: { display: false }
+    },
+
+    scales: {
+
+      x: {
+        ticks: {
+          color: '#94a3b8'
+        },
+
+        grid: {
+          display: false
+        }
+      },
+
+      y: {
+        ticks: {
+          color: '#94a3b8'
+        },
+
+        grid: {
+          color: 'rgba(255,255,255,.05)'
+        }
+      }
+
+    }
+
+  }
+
+});
+
+/* DOUGHNUT */
+
+new Chart(document.getElementById('topBotsChart'), {
+
+  type: 'doughnut',
+
+  data: {
+
+    labels: botNames,
+
+    datasets: [{
+
+      data: userCounts,
+
+    }]
+
+  },
+
+  options: {
+
+    maintainAspectRatio: false,
+
+    plugins: {
+
+      legend: {
+        labels: {
+          color: '#cbd5e1'
+        }
+      }
+
+    }
+
+  }
+
+});
+
+</script>
+
+{% endblock %}

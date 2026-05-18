@@ -1,0 +1,110 @@
+{% extends "chatbot/base.html" %}
+{% block title %}Bot Management{% endblock %}
+
+{% block content %}
+
+<div class="bm-page">
+
+  <!-- HEADER -->
+  <div class="bm-header">
+    <div>
+      <h2 class="bm-title">Bot Management</h2>
+      <p class="bm-subtitle">Manage bots and assigned users</p>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="bm-table-wrap">
+
+    <table class="bm-table">
+
+      <thead>
+        <tr>
+          <th>Bot</th>
+          <th>Users Assigned</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for bot in bots %}
+        <tr>
+
+          <!-- BOT NAME -->
+          <td class="bm-bot-name">
+            <div class="bm-dot"></div>
+            {{ bot.name }}
+          </td>
+
+          <!-- USERS -->
+          <td>
+            {% for access in bot.botaccess_set.all %}
+              <span class="bm-chip">
+                {{ access.user.username }}
+              </span>
+            {% empty %}
+              <span class="bm-empty">No users</span>
+            {% endfor %}
+          </td>
+
+          <!-- ACTIONS -->
+          <td>
+            <button class="bm-delete"
+                    onclick="deleteBot({{ bot.id }})">
+              Delete
+            </button>
+          </td>
+
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="bm-toast" class="bm-toast"></div>
+
+<script>
+function getCookie(name){
+  let v=null;
+  document.cookie.split(";").forEach(c=>{
+    if(c.trim().startsWith(name+"=")){
+      v=decodeURIComponent(c.split("=")[1]);
+    }
+  });
+  return v;
+}
+
+/* TOAST */
+function showToast(msg){
+  const t = document.getElementById("bm-toast");
+  t.innerText = msg;
+  t.classList.add("show");
+
+  setTimeout(()=>{
+    t.classList.remove("show");
+  }, 2000);
+}
+
+/* DELETE BOT */
+function deleteBot(id){
+  if(!confirm("Delete this bot?")) return;
+
+  fetch(`/api/bot/${id}/delete/`, {
+    method:"POST",
+    headers:{ "X-CSRFToken": getCookie("csrftoken") }
+  })
+  .then(() => {
+    showToast("Bot deleted 🗑️");
+    setTimeout(()=>location.reload(), 600);
+  })
+  .catch(() => showToast("Delete failed"));
+}
+</script>
+
+{% endblock %}

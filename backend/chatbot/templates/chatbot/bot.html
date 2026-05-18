@@ -1,0 +1,380 @@
+{% extends "chatbot/base.html" %}
+
+{% block title %}
+{{ bot.name }}
+{% endblock %}
+
+{% block content %}
+
+<div class="bot-layout">
+
+  <!-- 📂 SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-top">
+
+      <div class="bot-icon">
+        🤖
+      </div>
+
+      <div class="sidebar-info">
+
+        <h4>
+          {{ bot.name }}
+        </h4>
+
+        <p>
+          {{ bot.database_name }}
+        </p>
+
+      </div>
+
+    </div>
+
+    <!-- NEW CHAT -->
+    <button onclick="newChat()"
+            class="btn-primary w-100 mt-4">
+
+      + New Chat
+
+    </button>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- HISTORY -->
+    <div class="history-list">
+
+      {% for session in sessions %}
+
+      <div class="history-item"
+           id="session-{{ session.id }}"
+           onclick="loadSession({{ session.id }})">
+
+        <div class="history-title">
+          {{ session.title }}
+        </div>
+
+        <button class="delete-btn"
+                onclick="event.stopPropagation(); deleteSession(event, {{ session.id }})">
+
+          ✕
+
+        </button>
+
+      </div>
+
+      {% endfor %}
+
+    </div>
+
+  </aside>
+
+  <!-- 💬 CHAT -->
+  <div class="chat-wrapper">
+
+    <div class="chat-area">
+
+      <!-- HEADER -->
+      <div class="chat-header">
+
+        <div>
+
+          <h3>
+            {{ bot.name }}
+          </h3>
+
+          <span>
+            AI-powered database assistant
+          </span>
+
+        </div>
+
+      </div>
+
+      <!-- CHAT -->
+      <div id="chat-box"
+           class="chat-box">
+      </div>
+
+      <!-- INPUT -->
+      <div class="chat-input-area">
+
+        <input type="text"
+               id="question"
+               class="chat-input"
+               placeholder="Ask anything about {{ bot.database_name }}"
+               onkeypress="if(event.key === 'Enter') sendMessage();">
+
+        <button class="btn-primary"
+                onclick="sendMessage()">
+
+          Send
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- SCRIPT -->
+<script>
+
+let CURRENT_SESSION_ID = null;
+const BOT_ID = Number("{{ bot.id }}");
+
+/* PAGE LOAD */
+window.onload = function () {
+  CURRENT_SESSION_ID = null;
+  document.getElementById("chat-box").innerHTML = "";
+};
+
+/* NEW CHAT */
+function newChat() {
+
+  CURRENT_SESSION_ID = null;
+
+  localStorage.removeItem(`session_bot_${BOT_ID}`);
+
+  document.getElementById("chat-box").innerHTML = "";
+
+}
+
+/* ACTIVE SESSION */
+function setActiveSession(id) {
+
+  document
+    .querySelectorAll(".history-item")
+    .forEach(el => el.classList.remove("active"));
+
+  const el = document.getElementById(`session-${id}`);
+
+  if (el) el.classList.add("active");
+
+}
+
+/* LOAD SESSION */
+async function loadSession(sessionId) {
+
+  CURRENT_SESSION_ID = sessionId;
+
+  localStorage.setItem(
+    `session_bot_${BOT_ID}`,
+    sessionId
+  );
+
+  setActiveSession(sessionId);
+
+  const res = await fetch(`/api/session/${sessionId}/`);
+
+  const data = await res.json();
+
+  const chatBox = document.getElementById("chat-box");
+
+  chatBox.innerHTML = "";
+
+  data.forEach(msg => {
+
+    chatBox.innerHTML += `
+      <div class="${msg.role === "user" ? "user-msg" : "bot-msg"}">
+
+        <div class="bubble ${msg.role === "user" ? "user-bubble" : "bot-bubble"}">
+
+          ${formatResponse(msg.content)}
+
+        </div>
+
+      </div>
+    `;
+
+  });
+
+  scrollToBottom();
+
+}
+
+/* SEND MESSAGE */
+async function sendMessage() {
+
+  const input = document.getElementById("question");
+
+  const chatBox = document.getElementById("chat-box");
+
+  const question = input.value.trim();
+
+  if (!question) return;
+
+  /* USER MESSAGE */
+
+  chatBox.innerHTML += `
+    <div class="user-msg">
+
+      <div class="bubble user-bubble">
+
+        ${question}
+
+      </div>
+
+    </div>
+  `;
+
+  scrollToBottom();
+
+  input.value = "";
+
+  /* THINKING */
+
+  const thinkingId = "thinking-" + Date.now();
+
+  chatBox.innerHTML += `
+    <div class="bot-msg" id="${thinkingId}">
+
+      <div class="thinking">
+
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+
+      </div>
+
+    </div>
+  `;
+
+  scrollToBottom();
+
+  try {
+
+    const res = await fetch("/chat/", {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken"),
+      },
+
+      body: JSON.stringify({
+        question,
+        bot_id: BOT_ID,
+        session_id: CURRENT_SESSION_ID,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Server error");
+    }
+
+    const data = await res.json();
+
+    if (data.session_id) {
+
+      CURRENT_SESSION_ID = data.session_id;
+
+      localStorage.setItem(
+        `session_bot_${BOT_ID}`,
+        CURRENT_SESSION_ID
+      );
+
+      setActiveSession(CURRENT_SESSION_ID);
+
+    }
+
+    document.getElementById(thinkingId).innerHTML = `
+      <div class="bubble bot-bubble">
+
+        ${formatResponse(data.answer)}
+
+      </div>
+    `;
+
+    scrollToBottom();
+
+  } catch (err) {
+
+    document.getElementById(thinkingId).innerHTML = `
+      <div class="bubble bot-bubble">
+
+        ⚠️ Unable to connect to server.
+
+      </div>
+    `;
+
+    scrollToBottom();
+
+  }
+
+}
+
+/* FORMAT RESPONSE */
+function formatResponse(text) {
+
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+
+}
+
+/* DELETE SESSION */
+async function deleteSession(e, sessionId) {
+
+  e.stopPropagation();
+
+  if (!confirm("Delete this chat?")) return;
+
+  await fetch(`/api/session/${sessionId}/delete/`, {
+    method: "POST",
+
+    headers: {
+      "X-CSRFToken": getCookie("csrftoken")
+    },
+  });
+
+  location.reload();
+
+}
+
+/* COOKIE */
+function getCookie(name) {
+
+  let cookieValue = null;
+
+  if (document.cookie) {
+
+    document.cookie.split(";").forEach(c => {
+
+      if (c.trim().startsWith(name + "=")) {
+
+        cookieValue = decodeURIComponent(
+          c.split("=")[1]
+        );
+
+      }
+
+    });
+
+  }
+
+  return cookieValue;
+
+}
+
+/* SCROLL */
+function scrollToBottom() {
+
+  const chatBox = document.getElementById("chat-box");
+
+  chatBox.scrollTo({
+    top: chatBox.scrollHeight,
+    behavior: "smooth"
+  });
+
+}
+
+</script>
+
+{% endblock %}
